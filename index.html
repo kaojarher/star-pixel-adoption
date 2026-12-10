@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+<title>星圖像素認養</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f1e4;--card:#fffdf7;--tx:#2b2a28;--mut:#7a7466;--or:#b8860b;--ac:#1f5fae;--bd:#e3dac4}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#fffaf0 0,var(--bg) 65%) fixed;color:var(--tx);font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.7}
+.wrap{max-width:1040px;margin:0 auto;padding:0 5vw}
+header{padding:44px 0 8px;text-align:center}
+#co{color:var(--or);font-weight:700;letter-spacing:.1em}
+h1{font-size:clamp(1.9rem,5.5vw,3.1rem);margin:4px 0 6px;line-height:1.25}
+header p{color:var(--mut);max-width:660px;margin:0 auto}
+h2{font-size:1.1rem;margin:0 0 12px;color:var(--or)}
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;margin:22px 0;box-shadow:0 1px 3px rgba(80,60,20,.08)}
+[hidden]{display:none!important}
+canvas{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--bd);background:#000}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+button{padding:10px 16px;border-radius:8px;border:1px solid var(--ac);background:transparent;color:var(--ac);font-size:.92rem;font-weight:700;cursor:pointer}
+button.main{background:var(--or);border-color:var(--or);color:#fff}
+button.del{border-color:#c0392b;color:#c0392b}
+button:disabled{opacity:.4;cursor:not-allowed}
+input{flex:1 1 200px;min-width:0;padding:10px 13px;border-radius:8px;border:1px solid var(--bd);background:#fff;color:var(--tx);font-size:1rem;font-family:inherit}
+input:focus{outline:2px solid var(--ac);border-color:transparent}
+.meta{font-size:.85rem;color:var(--mut);margin-top:10px}
+#msg,#amsg{color:#c0392b;min-height:1.6em;font-size:.9rem;margin-top:8px}
+a{color:var(--ac)}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:10px 5vw 44px}
+.sg{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.sg input{flex:none;width:100%}
+.ar{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}
+.ar img{width:90px;height:68px;object-fit:cover;border-radius:6px;background:#000;border:1px solid var(--bd)}
+.af{display:grid;gap:8px}.af .bar{margin:0}.af input{flex:1 1 100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img id="logo" alt="LOGO" hidden="" style="max-height:56px;max-width:220px;display:block;margin:0 auto 8px">
+  <div id="co">哈伯同好會</div>
+  <h1 id="h1">星圖像素認養</h1>
+  <p id="intro">輸入你的中文或英文姓名，系統會從真實天文影像中隨機為你抽出一格像素，並產生專屬紀念證書。</p>
+</header>
+
+<section>
+  <canvas id="mc" width="960" height="600" aria-label="星圖"></canvas>
+  <p class="meta" id="credit"></p>
+  <div class="bar">
+    <input id="name" maxlength="28" placeholder="你的姓名（中文或英文）" autocomplete="name">
+    <button id="gen" class="main">隨機認養並領取證書</button>
+  </div>
+  <div id="msg"></div>
+</section>
+
+<section id="out" hidden="">
+  <h2>你的紀念證書</h2>
+  <canvas id="cc" width="1600" height="1130" aria-label="證書預覽"></canvas>
+  <div class="bar"><button id="dl" class="main">下載證書（PNG）</button></div>
+  <p class="meta" id="dlmsg"></p>
+</section>
+
+<section>
+  <h2>查詢證書</h2>
+  <div class="bar" style="margin-top:0">
+    <input id="lid" inputmode="numeric" placeholder="證書編號（8 或 13 位數）">
+    <input id="lname" maxlength="28" placeholder="認養時的姓名">
+    <button id="lk">查詢</button>
+  </div>
+  <div id="lmsg" class="meta"></div>
+  <p class="meta" id="lnote">證書編號由雲端登記系統核發，保證唯一；請輸入編號與認養時的姓名查詢。</p>
+</section>
+
+<section id="adm" hidden="">
+  <h2>管理後台</h2>
+  <div id="alogin" class="bar" style="margin-top:0">
+    <input id="apw" type="password" placeholder="管理密碼">
+    <button id="aok">登入</button>
+  </div>
+  <div id="amsg"></div>
+  <div id="apanel" hidden="">
+    <h2 style="font-size:1rem;color:var(--tx)">① 基本設定</h2>
+    <div class="sg">
+      <input data-s="company" placeholder="單位名稱（中文，可留空）">
+      <input data-s="company_en" placeholder="單位英文名稱（可留空）">
+      <input data-s="program" placeholder="計畫名稱">
+      <input data-s="foot" placeholder="證書頁尾文字">
+      <input data-s="foot_en" placeholder="證書頁尾英文文字">
+      <input data-s="api" placeholder="雲端登記網址（Apps Script 網頁應用程式 URL）">
+      <input data-s="ct" placeholder="證書標題（預設：星圖像素認養證書）">
+      <input data-s="cte" placeholder="證書英文標題（預設：Star Pixel Adoption Certificate）">
+      <input data-s="st" placeholder="證書中文認養說明（可留空使用預設）">
+      <input data-s="ste" placeholder="證書英文認養說明（可留空使用預設）">
+      <input data-s="intro" placeholder="網頁首頁說明文字（可留空使用預設）">
+    </div>
+    <div class="bar"><button id="algb">上傳 LOGO</button><button id="algx" class="del">清除 LOGO</button><img id="algp" alt="" hidden="" style="height:44px;background:#fff;border-radius:4px;padding:2px;border:1px solid var(--bd)"><span class="meta" style="margin:0">建議透明背景 PNG，自動縮至最長邊 500 像素；證書上會放在白色底板內。</span></div>
+    <input type="file" id="algf" accept="image/*" hidden="">
+
+    <h2 style="font-size:1rem;color:var(--tx);margin-top:22px">② 星圖清單</h2>
+    <p class="meta" style="margin-top:0">「來源」可填 Wikimedia Commons 檔名（例：Eagle nebula pillars.jpg）、圖片網址，或按「上傳圖片」使用本機圖檔（最穩定，可確保證書能下載）。請確認你有權使用該圖片，並在「出處與授權」如實標示，證書與頁面都會顯示這段文字。</p>
+    <div id="alist"></div>
+    <div class="bar"><button id="aadd">＋ 新增星圖</button></div>
+    <input type="file" id="afile" accept="image/*" hidden="">
+
+    <div class="bar" style="margin-top:22px">
+      <button id="asave" class="main">儲存到此瀏覽器</button>
+      <button id="aexp">下載更新後的 HTML</button>
+      <button id="areset" class="del">還原內建設定</button>
+    </div>
+    <p class="meta">「儲存」只對這台裝置的這個瀏覽器生效；要讓所有人看到新設定，請按「下載更新後的 HTML」，用下載的檔案取代原檔並重新上傳。</p>
+    <div class="bar"><input id="npw" type="password" placeholder="新管理密碼"><button id="achg">變更密碼</button></div>
+  </div>
+</section>
+</div>
+<footer>紀念用認養證書，不具法律或財務效力 · <a href="#admin" id="adl">管理後台</a></footer>
+
+<script id="cfg" type="application/json">{"pw":0,"nextId":8,"logo":"","s":{"company":"哈伯同好會","company_en":"","program":"星圖像素認養","foot":"","foot_en":"","api":"https://script.google.com/macros/s/AKfycbwz263chul37fASo1IomNOqhll1oiIYYGCHjXpVEMRQ9R3oy9ia9q4yY40VO78pkVMmwg/exec","ct":"","cte":"","st":"","ste":"","intro":""},"images":[{"id":1,"t":"創生之柱（哈伯，2014）","u":"Pillars of creation 2014 HST WFC3-UVIS full-res denoised.jpg","c":"NASA, ESA, and the Hubble Heritage Team (STScI/AURA) · 公有領域（Wikimedia Commons）"},{"id":2,"t":"創生之柱（哈伯，1995）","u":"Eagle nebula pillars.jpg","c":"NASA, ESA, STScI, J. Hester (Arizona State University) · 公有領域（Wikimedia Commons）"},{"id":3,"t":"創生之柱（韋伯 NIRCam）","u":"Pillars of Creation (NIRCam Image).jpg","c":"NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI) · 公有領域（Wikimedia Commons）"},{"id":4,"t":"哈伯超深空 2014","u":"NASA-HS201427a-HubbleUltraDeepField2014-20140603.jpg","c":"NASA, ESA, H. Teplitz, M. Rafelski (IPAC/Caltech), A. Koekemoer (STScI), R. Windhorst (ASU), Z. Levay (STScI) · 公有領域（Wikimedia Commons）"},{"id":5,"t":"哈伯極深空","u":"Hubble Extreme Deep Field (full resolution).png","c":"NASA; ESA; G. Illingworth, D. Magee, P. Oesch (UCSC); R. Bouwens (Leiden); HUDF09 Team · 公有領域（Wikimedia Commons）"},{"id":6,"t":"韋伯 JADES 深空","u":"NASA-JWST-JADES-FirstDeepField-20221209.png","c":"NASA, ESA, CSA, M. Zamani (ESA/Webb) · 公有領域（Wikimedia Commons）"},{"id":7,"t":"老鷹星雲紅外線（史匹哲）","u":"The Eagle Nebula in Infrared.jpg","c":"NASA/JPL-Caltech/N. Flagey (IAS/SSC), A. Noriega-Crespo (SSC/Caltech) · 公有領域（Wikimedia Commons）"}]}</script>
+<script>
+const GRID=48,$=id=>document.getElementById(id),mc=$('mc'),g=mc.getContext('2d'),cc=$('cc'),k=cc.getContext('2d');
+const DEF=$('cfg').textContent;let CFG=JSON.parse(DEF);
+const SK='spc_cfg:'+location.pathname;
+try{const l=localStorage.getItem(SK);if(l)CFG=JSON.parse(l)}catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SANS='"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif',SERIF='"Noto Serif TC","Songti TC",Georgia,serif';
+const NAME_RE=/^[\p{Script=Han}A-Za-z][\p{Script=Han}A-Za-z .·'’\-]{0,27}$/u;
+const GOLD='#d9b45a';
+let src,iw,ih,rows,sel=null,item=null,fallback=false,logoImg=null,lastId=-1;
+
+function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rand=n=>Math.floor(Math.random()*n),p2=n=>String(n).padStart(2,'0');
+const urlOf=(it,w)=>/^(https?:|data:)/.test(it.u)?it.u:'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(it.u.replace(/ /g,'_'))+'?width='+w;
+
+/* ---------- star image ---------- */
+function starfield(){
+  const o=document.createElement('canvas');o.width=1600;o.height=1000;const x=o.getContext('2d'),r=rng(Date.now()&0xffff);
+  x.fillStyle='#070b1c';x.fillRect(0,0,1600,1000);
+  for(let i=0;i<4;i++){const cx=r()*1600,cy=r()*1000,rg=x.createRadialGradient(cx,cy,0,cx,cy,380);
+    rg.addColorStop(0,['rgba(255,110,60,.3)','rgba(70,140,255,.3)','rgba(190,80,200,.25)','rgba(60,200,180,.2)'][i]);rg.addColorStop(1,'transparent');x.fillStyle=rg;x.fillRect(0,0,1600,1000)}
+  for(let i=0;i<1600;i++){x.globalAlpha=.3+r()*.7;x.fillStyle=r()<.2?'#ffd9b0':'#cfe0ff';const s=r()<.03?2.6:r()*1.4+.3;x.fillRect(r()*1600,r()*1000,s,s)}
+  return o;
+}
+function setSrc(s,w,h){src=s;iw=w;ih=h;rows=Math.min(99,Math.max(8,Math.round(GRID*ih/iw)));sel=null;mc.width=960;mc.height=Math.round(960*ih/iw);drawMain()}
+function drawMain(){
+  if(!src)return;g.drawImage(src,0,0,mc.width,mc.height);
+  const cw=mc.width/GRID,ch=mc.height/rows;
+  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.beginPath();
+  for(let i=0;i<=GRID;i++){g.moveTo(i*cw,0);g.lineTo(i*cw,mc.height)}
+  for(let j=0;j<=rows;j++){g.moveTo(0,j*ch);g.lineTo(mc.width,j*ch)}
+  g.stroke();
+  if(sel){g.fillStyle='rgba(252,61,33,.4)';g.fillRect(sel[0]*cw,sel[1]*ch,cw,ch);g.strokeStyle='#fc3d21';g.lineWidth=3;g.strokeRect(sel[0]*cw,sel[1]*ch,cw,ch)}
+}
+function load(it,cb){
+  item=it;fallback=false;$('credit').textContent='載入「'+it.t+'」…';
+  const ok=()=>{$('credit').innerHTML='<b>'+esc(it.t)+'</b>　影像來源：'+esc(it.c);cb&&cb()};
+  const fb=()=>{fallback=true;item={id:0,t:'程式繪製示意星空',c:'本頁程式產生'};$('credit').textContent='星圖載入失敗（可能離線或被阻擋），已改用程式繪製的示意星空。';const o=starfield();setSrc(o,o.width,o.height);cb&&cb()};
+  const a=new Image();a.crossOrigin='anonymous';
+  a.onload=()=>{setSrc(a,a.naturalWidth,a.naturalHeight);ok()};
+  a.onerror=()=>{const b=new Image();
+    b.onload=()=>{setSrc(b,b.naturalWidth,b.naturalHeight);ok();$('credit').innerHTML+='<br>注意：此圖來源未允許匯出，證書可預覽，但「下載」可能無法使用，請改用截圖。'};
+    b.onerror=fb;b.src=urlOf(it,1600)};
+  a.src=urlOf(it,1600);
+}
+function pick(){const L=CFG.images;
+  if(!L.length){fallback=true;item={id:0,t:'示意星空',c:'本頁程式產生'};const o=starfield();setSrc(o,o.width,o.height);$('credit').textContent='尚未設定星圖，目前使用示意星空。';return}
+  let it;do{it=L[rand(L.length)]}while(L.length>1&&it.id===lastId);lastId=it.id;load(it)}
+
+/* ---------- ids / cloud ---------- */
+const EPOCH=Date.UTC(2026,0,1);
+const norm=s=>s.normalize('NFKC').trim().toLowerCase();
+const chk=(n,b)=>String(hash(norm(n)+'|'+b)%1000).padStart(3,'0');
+const mkId=(n,code,c,r,d)=>{const b=p2(code)+p2(c)+p2(r)+String(d).padStart(4,'0');return b+chk(n,b)};
+const dayFrom=d=>new Date(EPOCH+d*864e5);
+const todayDays=()=>{const t=new Date();return Math.max(0,Math.min(9999,Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-EPOCH)/864e5)))};
+const fmtId=id=>id.length===8?id.slice(0,6)+'-'+id.slice(6):id.replace(/^(\d{4})(\d{4})(\d{5})$/,'$1-$2-$3');
+const fmtDate=dt=>typeof dt==='string'?dt:dt.getUTCFullYear()+' / '+p2(dt.getUTCMonth()+1)+' / '+p2(dt.getUTCDate());
+const okCheck=id=>((+id.slice(0,6))*7+3)%97===+id.slice(6);
+function jsonp(params){return new Promise((res,rej)=>{
+  const cb='cb'+Date.now()+Math.floor(Math.random()*1e6),sc=document.createElement('script');
+  const clean=()=>{clearTimeout(t);delete window[cb];sc.remove()};
+  const t=setTimeout(()=>{clean();rej(new Error('連線逾時'))},30000);
+  window[cb]=d=>{clean();res(d)};sc.onerror=()=>{clean();rej(new Error('無法連線到雲端登記服務'))};
+  const u=CFG.s.api;sc.src=u+(u.includes('?')?'&':'?')+new URLSearchParams({...params,callback:cb});document.head.appendChild(sc)})}
+
+/* ---------- certificate ---------- */
+function fit(t,font,maxW,size){let s=size;k.font=font.replace('#',s);while(k.measureText(t).width>maxW&&s>12){s-=2;k.font=font.replace('#',s)}}
+function plate(x,y,w,h,r){k.beginPath();k.roundRect?k.roundRect(x,y,w,h,r):k.rect(x,y,w,h);k.fill()}
+function cert(name,id,dt){
+  const S=CFG.s,r=rng(hash(id));
+  const bg=k.createLinearGradient(0,0,1600,1130);bg.addColorStop(0,'#070c20');bg.addColorStop(1,'#150a26');k.fillStyle=bg;k.fillRect(0,0,1600,1130);
+  for(let i=0;i<500;i++){k.globalAlpha=.2+r()*.6;k.fillStyle='#fff';const s=r()*1.6+.3;k.fillRect(r()*1600,r()*1130,s,s)}k.globalAlpha=1;
+  k.strokeStyle=GOLD;k.lineWidth=4;k.strokeRect(50,50,1500,1030);k.lineWidth=1.5;k.strokeRect(68,68,1464,994);
+  if(logoImg&&logoImg.complete&&logoImg.naturalWidth){const ls=Math.min(270/logoImg.naturalWidth,84/logoImg.naturalHeight,2),lw=logoImg.naturalWidth*ls,lh=logoImg.naturalHeight*ls;
+    k.fillStyle='rgba(255,255,255,.96)';plate(100,92,300,104,12);k.drawImage(logoImg,100+(300-lw)/2,92+(104-lh)/2,lw,lh)}
+  k.textAlign='center';
+  const co=(S.company||'')+(S.company&&S.company_en?'  |  ':'')+(S.company_en||'');
+  if(co){k.fillStyle='#b9c3de';fit(co,'600 #px '+SANS,700,26);k.fillText(co,800,140)}
+  const ct=S.ct||'星圖像素認養證書';k.fillStyle='#f6ecd0';fit(ct,'700 #px '+SERIF,760,80);k.fillText(ct,800,240);
+  const cte=(S.cte||'Star Pixel Adoption Certificate').toUpperCase().split(' ').map(w=>w.split('').join(' ')).join('   ');
+  k.fillStyle=GOLD;fit(cte,'600 #px '+SANS,1300,22);k.fillText(cte,800,285);
+  k.textAlign='left';k.fillStyle='#98a4c4';k.font='30px '+SANS;k.fillText('茲證明',140,365);
+  const w1=k.measureText('茲證明').width;k.font='italic 22px '+SANS;k.fillText('This is to certify that',140+w1+16,365);
+  k.fillStyle='#fff';fit(name,'700 #px '+SERIF,820,92);k.fillText(name,140,465);
+  k.strokeStyle=GOLD;k.lineWidth=1.5;k.beginPath();k.moveTo(140,490);k.lineTo(900,490);k.stroke();
+  const stz=S.st||'已認養下列天文影像中的一個像素，願與這片星空一同留下紀念。';k.fillStyle='#e8ecf7';fit(stz,'#px '+SANS,820,26);k.fillText(stz,140,545);
+  const ste=S.ste||'has adopted one pixel of the astronomical image below, as a keepsake of the night sky.';k.fillStyle='#98a4c4';fit(ste,'italic #px '+SANS,820,19);k.fillText(ste,140,578);
+  const rowsT=[['影像','Image','《'+item.t+'》'],['像素位置','Pixel Position','第 '+(sel[0]+1)+' 欄 · 第 '+(sel[1]+1)+' 列（'+GRID+'×'+rows+'）'],['認養日期','Date of Adoption',fmtDate(dt)]];
+  rowsT.forEach(([l,e,v],i)=>{const y=660+i*66;k.fillStyle='#98a4c4';k.font='24px '+SANS;k.fillText(l,140,y);k.fillStyle='#6f7ca3';k.font='15px '+SANS;k.fillText(e,140,y+20);
+    k.fillStyle='#f6ecd0';fit(v,'700 #px '+SANS,640,30);k.fillText(v,340,y);k.strokeStyle='rgba(217,180,90,.25)';k.lineWidth=1;k.beginPath();k.moveTo(140,y+32);k.lineTo(960,y+32);k.stroke()});
+  k.fillStyle='#98a4c4';k.font='24px '+SANS;k.fillText('證書編號',140,880);k.fillStyle='#6f7ca3';k.font='15px '+SANS;k.fillText('Certificate No.',140,900);
+  k.fillStyle='#fff';k.font='700 56px "Courier New",monospace';k.fillText(fmtId(id),340,893);
+  const win=9,half=4,x0=Math.min(Math.max(sel[0]-half,0),GRID-win),y0=Math.min(Math.max(sel[1]-half,0),rows-win);
+  const cw=iw/GRID,ch=ih/rows,SZ=450,X=1030,Y=330;
+  k.save();k.beginPath();k.rect(X,Y,SZ,SZ);k.clip();k.imageSmoothingEnabled=true;k.drawImage(src,x0*cw,y0*ch,win*cw,win*ch,X,Y,SZ,SZ);k.restore();
+  const u=SZ/win,hx=X+(sel[0]-x0)*u,hy=Y+(sel[1]-y0)*u;
+  k.strokeStyle='rgba(255,255,255,.18)';k.lineWidth=1;for(let i=1;i<win;i++){k.beginPath();k.moveTo(X+i*u,Y);k.lineTo(X+i*u,Y+SZ);k.moveTo(X,Y+i*u);k.lineTo(X+SZ,Y+i*u);k.stroke()}
+  k.strokeStyle='#fc3d21';k.lineWidth=4;k.strokeRect(hx,hy,u,u);k.strokeStyle=GOLD;k.lineWidth=3;k.strokeRect(X,Y,SZ,SZ);
+  k.textAlign='center';k.fillStyle='#98a4c4';fit('你的像素（紅框）與周邊區域 Your pixel (red) and surroundings','#px '+SANS,SZ+40,20);k.fillText('你的像素（紅框）與周邊區域 Your pixel (red) and surroundings',X+SZ/2,Y+SZ+38);
+  k.fillStyle='#6f7ca3';const cr='影像來源 Image credit：'+item.c;fit(cr,'#px '+SANS,1400,18);k.fillText(cr,800,1008);
+  const ft=[S.foot,S.foot_en].filter(Boolean).join('  |  ');
+  const dis='紀念用示意證書，非官方文件 | Commemorative sample certificate, not an official document'+(ft?'  ·  '+ft:'');
+  fit(dis,'#px '+SANS,1400,18);k.fillText(dis,800,1040);
+}
+function show(msg){$('out').hidden=false;$('dlmsg').textContent=msg;$('out').scrollIntoView({behavior:'smooth',block:'start'})}
+
+async function issue(n){
+  const col=sel[0],row=sel[1],code=fallback?0:item.id,uid=p2(code)+p2(col)+p2(row);let id,dt;
+  if(CFG.s.api){
+    try{const r=await jsonp({action:'claim',name:n,uid,info:item.t+' / 第'+(col+1)+'欄 第'+(row+1)+'列'});
+      if(!r.ok)throw new Error(r.error||'登記失敗');id=r.id;dt=r.date}
+    catch(e){$('msg').textContent='登記失敗：'+e.message+'。為確保編號唯一，未登記成功不會發出證書，請稍後再試。';return}
+  }else{const d=todayDays();id=mkId(n,code,col,row,d);dt=dayFrom(d)}
+  $('msg').textContent='';cert(n,id,dt);show('證書編號：'+fmtId(id)+'（請連同姓名一併保存，可用於「查詢證書」）')}
+$('gen').onclick=()=>{
+  const n=$('name').value.trim(),m=$('msg');
+  if(!NAME_RE.test(n)){m.textContent='請輸入中文或英文姓名（最多 28 字）。';$('name').focus();return}
+  if(!src){m.textContent='星圖載入中，請稍候再試。';return}
+  m.textContent='';$('gen').disabled=true;$('out').hidden=true;
+  let t=0;const iv=setInterval(()=>{sel=[rand(GRID),rand(rows)];drawMain();
+    if(++t>=16){clearInterval(iv);issue(n).finally(()=>$('gen').disabled=false)}},80);
+};
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')$('gen').click()});
+$('dl').onclick=()=>{try{const a=document.createElement('a');a.download='star-pixel-certificate.png';a.href=cc.toDataURL('image/png');a.click()}
+  catch(e){$('dlmsg').textContent='此星圖來源不允許匯出圖片，請改用螢幕截圖，或到後台改用「上傳圖片」。'}};
+
+$('lk').onclick=async()=>{
+  const m=t=>$('lmsg').textContent=t,raw=$('lid').value.replace(/\D/g,''),n=$('lname').value.trim();
+  if(!n||(raw.length!==8&&raw.length!==13)){m('請輸入證書編號（8 或 13 位數）與姓名。');return}
+  let code,col,row,dt,nm=n;
+  if(raw.length===8){
+    if(!CFG.s.api){m('尚未設定雲端登記網址，無法查詢此編號。');return}
+    if(!okCheck(raw)){m('編號有誤，請檢查是否輸入錯誤。');return}
+    m('查詢中…');$('lk').disabled=true;
+    try{const r=await jsonp({action:'lookup',id:raw,name:n});
+      if(!r.ok){m(r.error==='not_found'?'查無相符的證書：編號與姓名不符，或尚未登記。':'查詢失敗：'+r.error);return}
+      const u=String(r.uid).padStart(6,'0');code=+u.slice(0,2);col=+u.slice(2,4);row=+u.slice(4,6);dt=r.date;nm=r.name||n}
+    catch(e){m('查詢失敗：'+e.message);return}finally{$('lk').disabled=false}
+  }else{
+    const b=raw.slice(0,10);if(chk(n,b)!==raw.slice(10)){m('查無相符的證書：編號與姓名不符。');return}
+    code=+b.slice(0,2);col=+b.slice(2,4);row=+b.slice(4,6);dt=dayFrom(+b.slice(6));
+  }
+  const fin=()=>{if(col>=GRID||row>=rows){m('查無相符的證書：位置超出範圍。');return}
+    sel=[col,row];drawMain();cert(nm,raw,dt);
+    m(fallback?'找到證書，但原星圖已移除或無法載入，已用示意星空代替。':'找到證書，已重新產生如下。');show('證書編號：'+fmtId(raw))};
+  const it=CFG.images.find(x=>x.id===code);
+  if(it)load(it,fin);else{fallback=true;item={id:0,t:'程式繪製示意星空',c:'本頁程式產生'};const o=starfield();setSrc(o,o.width,o.height);fin()}
+};
+
+/* ---------- apply settings ---------- */
+const INTRO_DEF=$('intro').textContent;
+function applyCfg(){
+  const S=CFG.s;
+  $('co').textContent=S.company||'';$('h1').textContent=S.program||'星圖像素認養';document.title=S.program||'星圖像素認養';
+  $('intro').textContent=S.intro||INTRO_DEF;
+  $('lnote').textContent=S.api?'證書編號由雲端登記系統核發，保證唯一；請輸入編號與認養時的姓名查詢。':'（目前為離線模式：編號由頁面自行計算，無法保證唯一。請到後台設定雲端登記網址。）';
+  const lg=$('logo');if(CFG.logo){lg.src=CFG.logo;lg.hidden=false;logoImg=new Image();logoImg.src=CFG.logo}else{lg.hidden=true;lg.removeAttribute('src');logoImg=null}
+  pick();
+}
+
+/* ---------- admin ---------- */
+let D=null;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const pwOk=p=>CFG.pw?hash('star-salt|'+p)===CFG.pw:p==='admin';
+const openAdm=()=>{$('adm').hidden=false;$('adm').scrollIntoView({behavior:'smooth'})};
+$('adl').onclick=openAdm;if(location.hash==='#admin')openAdm();
+const amsg=(t,ok)=>{$('amsg').style.color=ok?'#2e7d32':'#c0392b';$('amsg').textContent=t};
+function store(){try{localStorage.setItem(SK,JSON.stringify(CFG));return true}catch(e){return false}}
+function render(){
+  $('alist').innerHTML=D.images.map((it,i)=>{const d=it.u.startsWith('data:');
+    return `<div class="ar" data-i="${i}"><img src="${it.u?esc(urlOf(it,200)):''}" alt=""><div class="af">
+    <input data-f="t" value="${esc(it.t)}" placeholder="名稱（顯示於證書）">
+    <input data-f="u" value="${d?'':esc(it.u)}" placeholder="${d?'已上傳本機圖片（可改貼網址覆蓋）':'Wikimedia 檔名或圖片網址'}">
+    <input data-f="c" value="${esc(it.c||'')}" placeholder="出處與授權（例：NASA, ESA · 公有領域）">
+    <div class="bar"><button data-a="up">上傳圖片</button><button data-a="try">試用</button><button data-a="del" class="del">刪除</button></div></div></div>`}).join('')||'<p class="meta">目前沒有星圖，前台會使用示意星空。</p>';
+  document.querySelectorAll('[data-s]').forEach(i=>i.value=D.s[i.dataset.s]||'');
+  const lp=$('algp');lp.hidden=!D.logo;if(D.logo)lp.src=D.logo;
+}
+$('aok').onclick=()=>{if(pwOk($('apw').value)){D=clone(CFG);$('alogin').hidden=true;amsg('');$('apanel').hidden=false;render()}else amsg('密碼錯誤。')};
+$('apw').addEventListener('keydown',e=>{if(e.key==='Enter')$('aok').click()});
+let upIdx=-1;
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.s){D.s[t.dataset.s]=t.value;return}
+  const r=t.closest&&t.closest('.ar');if(r&&t.dataset.f){if(t.dataset.f==='u'&&!t.value)return;D.images[+r.dataset.i][t.dataset.f]=t.value}});
+$('alist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.ar').dataset.i,a=b.dataset.a;
+  if(a==='del'){D.images.splice(i,1);render()}
+  else if(a==='up'){upIdx=i;$('afile').click()}
+  else if(a==='try'){const it=D.images[i];if(it.u){window.scrollTo({top:0,behavior:'smooth'});load(it)}}});
+function shrink(file,max,type,cb){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{
+  const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(type==='png'&&file.type!=='image/jpeg'?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.85))};
+  im.onerror=()=>amsg('無法讀取此圖片。');im.src=fr.result};fr.readAsDataURL(file)}
+$('afile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||upIdx<0)return;const i=upIdx;
+  shrink(f,1400,'jpg',u=>{D.images[i].u=u;if(!D.images[i].t)D.images[i].t=f.name.replace(/\.[^.]+$/,'');render()})};
+$('aadd').onclick=()=>{if(D.images.length>=99){amsg('最多 99 張。');return}D.images.push({id:D.nextId++,t:'',u:'',c:''});render()};
+$('algb').onclick=()=>$('algf').click();
+$('algf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;shrink(f,500,'png',u=>{D.logo=u;render();amsg('LOGO 已載入（記得按「儲存」）。',true)})};
+$('algx').onclick=()=>{D.logo='';render()};
+function commit(){D.images=D.images.filter(x=>x.t&&x.u);CFG=clone(D);const ok=store();applyCfg();return ok}
+$('asave').onclick=()=>{const ok=commit();render();amsg(ok?'已儲存到此瀏覽器，前台已更新。':'儲存失敗（圖片太大或瀏覽器禁止儲存）。可改用「下載更新後的 HTML」。',ok)};
+$('aexp').onclick=()=>{commit();
+  const d=document.documentElement.cloneNode(true);
+  d.querySelector('#cfg').textContent=JSON.stringify(CFG).replace(/</g,'\\u003c');
+  ['out','adm','apanel'].forEach(x=>d.querySelector('#'+x).setAttribute('hidden',''));d.querySelector('#alogin').removeAttribute('hidden');
+  ['credit','msg','dlmsg','lmsg','amsg','alist'].forEach(x=>d.querySelector('#'+x).textContent='');
+  d.querySelector('#amsg').removeAttribute('style');d.querySelector('#gen').removeAttribute('disabled');
+  d.querySelector('#mc').setAttribute('width','960');d.querySelector('#mc').setAttribute('height','600');
+  const a=document.createElement('a');a.download='star-pixel-adoption.html';
+  a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+d.outerHTML],{type:'text/html'}));a.click()};
+$('areset').onclick=()=>{try{localStorage.removeItem(SK)}catch(e){}CFG=JSON.parse(DEF);D=clone(CFG);render();applyCfg();amsg('已還原為檔案內建設定。',true)};
+$('achg').onclick=()=>{const p=$('npw').value;if(p.length<4){amsg('新密碼至少 4 個字元。');return}CFG.pw=D.pw=hash('star-salt|'+p);store();$('npw').value='';amsg('密碼已變更（要讓新密碼對所有人生效，請再下載更新後的 HTML）。',true)};
+applyCfg();
+</script>
+
+
+</body></html>
